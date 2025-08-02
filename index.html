@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autoplay Playlist YouTube</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f4; }
+        .container { margin-top: 20px; }
+        iframe { margin-top: 20px; width: 560px; height: 315px; border: none; }
+        label { display: block; margin-top: 10px; }
+        textarea { padding: 5px; width: 400px; height: 120px; }
+        input { padding: 5px; width: 100px; margin-top: 5px; }
+        button { margin-top: 10px; padding: 8px 15px; cursor: pointer; }
+        #timer { font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Autoplay Playlist YouTube</h1>
+    <div class="container">
+        <label>Masukkan link YouTube (satu per baris):</label>
+        <textarea id="videoUrls" placeholder="https://youtu.be/xxxxxx"></textarea>
+
+        <label>Durasi Tonton per Video (detik):</label>
+        <input type="number" id="duration" placeholder="contoh: 30">
+
+        <button onclick="startPlaylist()">Mulai Playlist</button>
+
+        <div id="videoContainer"></div>
+        <p id="timer"></p>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        let timerInterval;
+        let currentIndex = 0;
+        let videoList = [];
+        let timeLeft = 0;
+
+        function extractVideoId(url) {
+            const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            return match ? match[1] : null;
+        }
+
+        function startPlaylist() {
+            clearInterval(timerInterval);
+
+            const urls = document.getElementById('videoUrls').value.trim().split('\n');
+            const duration = parseInt(document.getElementById('duration').value);
+
+            if (urls.length === 0 || isNaN(duration) || duration <= 0) {
+                alert("Masukkan daftar link dan durasi yang valid!");
+                return;
+            }
+
+            // Ambil semua video ID yang valid
+            videoList = urls.map(u => extractVideoId(u)).filter(v => v !== null);
+
+            if (videoList.length === 0) {
+                alert("Tidak ada link YouTube valid yang ditemukan!");
+                return;
+            }
+
+            currentIndex = 0;
+            playVideo(currentIndex, duration);
+        }
+
+        function playVideo(index, duration) {
+            if (index >= videoList.length) {
+                document.getElementById('videoContainer').innerHTML = "<p>Playlist selesai diputar.</p>";
+                document.getElementById('timer').innerText = "";
+                document.getElementById('status').innerText = "";
+                return;
+            }
+
+            const videoId = videoList[index];
+            document.getElementById('videoContainer').innerHTML = `
+                <iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay"></iframe>
+            `;
+            document.getElementById('status').innerText = `Memutar video ${index + 1} dari ${videoList.length}`;
+
+            // Timer untuk durasi tonton
+            timeLeft = duration;
+            document.getElementById('timer').innerText = `Waktu tersisa: ${timeLeft} detik`;
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = `Waktu tersisa: ${timeLeft} detik`;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    currentIndex++;
+                    playVideo(currentIndex, duration); // otomatis lanjut video berikutnya
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
